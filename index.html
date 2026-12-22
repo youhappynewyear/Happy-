@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 — Happy New Year</title>
+  <style>
+    :root {
+      --bg: #26060b;
+      --bg-deep: #140205;
+      --cream: #f6efe9;
+      --gold: #e6c68a;
+      --rose: #7c1727;
+      --card-bg: #f8f2ec;
+      --ink: #3c0c14;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #4a0b16 0%, var(--bg) 55%, var(--bg-deep) 100%);
+      color: var(--cream);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    canvas#fx {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 14px;
+      inset-inline: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--cream);
+      border: 1px solid rgba(246, 239, 233, 0.25);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }
+    .btn.primary { background: var(--gold); color: #24070c; border-color: transparent; font-weight: 700; }
+
+    .stage {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+      display: none;
+      animation: fadeUp 0.55s ease both;
+    }
+
+    .stage.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .year {
+      font-size: clamp(3.5rem, 14vw, 5.5rem);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .countdown {
+      margin: 34px auto 22px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .unit {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(246, 239, 233, 0.14);
+      border-radius: 14px;
+      padding: 14px 6px;
+    }
+
+    .unit strong { display: block; font-size: 1.7rem; font-weight: 500; }
+    .unit span { font-size: 0.7rem; letter-spacing: 0.16em; opacity: 0.8; }
+
+    .hint { opacity: 0.85; font-size: 0.95rem; margin-bottom: 18px; }
+
+    .celebrate-title {
+      font-size: clamp(2.8rem, 12vw, 4.4rem);
+      font-style: italic;
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.1;
+      margin-bottom: 24px;
+    }
+
+    .envelope-wrap {
+      margin: 18px auto 22px;
+      width: 310px;
+      height: 195px;
+      position: relative;
+      cursor: pointer;
+      perspective: 900px;
+    }
+
+    .envelope {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #5d0d1a, #37060e);
+      border: 1px solid rgba(230, 198, 138, 0.35);
+      border-radius: 12px;
+      position: relative;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .flap {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 58%;
+      background: linear-gradient(180deg, #741222, #4b0914);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+    }
+
+    .envelope-wrap.open .flap { transform: rotateX(175deg); }
+
+    .seal {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #b9253c, #5d0b18);
+      border: 2px solid rgba(246, 239, 233, 0.35);
+      color: var(--cream);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      z-index: 3;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .card {
+      background: var(--card-bg);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 36px 28px 28px;
+      position: relative;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(124, 23, 39, 0.18);
+    }
+
+    .ribbon {
+      position: absolute;
+      top: -10px;
+      inset-inline-start: 18px;
+      background: linear-gradient(135deg, #8b1629, #490712);
+      color: var(--cream);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      box-shadow: 0 8px 18px rgba(55, 6, 14, 0.35);
+    }
+
+    .message {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.15rem;
+      line-height: 1.9;
+      white-space: pre-line;
+      margin: 12px 0 24px;
+    }
+
+    .sign {
+      font-size: 0.85rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--rose);
+      border-top: 1px solid rgba(60, 12, 20, 0.14);
+      padding-top: 14px;
+    }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    dialog {
+      margin: auto;
+      width: min(92vw, 420px);
+      background: #23060b;
+      color: var(--cream);
+      border: 1px solid rgba(230, 198, 138, 0.35);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+    dialog label { display: block; font-size: 0.85rem; margin-top: 12px; margin-bottom: 4px; color: var(--gold); }
+    dialog input, dialog textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(246, 239, 233, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cream);
+      padding: 10px;
+      font-family: inherit;
+    }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+
+  <div class="topbar">
+    <div style="display:flex;gap:8px;">
+      <button class="btn" id="customizeBtn">تعديل الرسالة</button>
+      <button class="btn" id="dirBtn">AR / EN</button>
+    </div>
+    <button class="btn primary" id="previewNextBtn">المرحلة التالية</button>
+  </div>
+
+  <section class="stage active" id="stage-countdown">
+    <div class="year">2027</div>
+    <div class="subtitle">New Year Countdown</div>
+    <div class="countdown">
+      <div class="unit"><strong id="d">00</strong><span>DAYS</span></div>
+      <div class="unit"><strong id="h">00</strong><span>HOURS</span></div>
+      <div class="unit"><strong id="m">00</strong><span>MINUTES</span></div>
+      <div class="unit"><strong id="s">00</strong><span>SECONDS</span></div>
+    </div>
+    <p class="hint" id="countdownNote">Come back on the night of December 31, at 12.</p>
+    <button class="btn primary" id="enterCelebrateBtn">دخول الاحتفال</button>
+  </section>
+
+  <section class="stage" id="stage-celebrate">
+    <div class="celebrate-title">Happy<br />New Year</div>
+    <p class="hint">2027 بدأ — افتح الظرف لتقرأ الرسالة</p>
+    <button class="btn primary" id="goEnvelopeBtn">الذهاب إلى الظرف</button>
+  </section>
+
+  <section class="stage" id="stage-envelope">
+    <p class="hint" style="font-family:Georgia,serif;font-style:italic;font-size:1.6rem;">For you</p>
+    <div class="envelope-wrap" id="envelopeWrap" role="button" tabindex="0" aria-label="Open envelope">
+      <div class="envelope">
+        <div class="flap"></div>
+        <div class="seal">OPEN</div>
+      </div>
+    </div>
+    <p class="hint">اضغط على الختم لفتح الرسالة</p>
+  </section>
+
+  <section class="stage" id="stage-card">
+    <article class="card">
+      <div class="ribbon">2027</div>
+      <p class="message" id="cardMessage">This year went by so fast,
+but every part of it I want
+to keep has you in it.
+Thank you for all of it.
+Happy New Year, and
+here's to many more.</p>
+      <div class="sign" id="cardSign">MY LOVE</div>
+    </article>
+    <div class="actions">
+      <button class="btn primary" id="copyBtn">نسخ الرسالة</button>
+      <button class="btn" id="replayBtn">إعادة من البداية</button>
+    </div>
+  </section>
+
+  <dialog id="editDialog">
+    <form method="dialog">
+      <h3>تخصيص بطاقة 2027</h3>
+      <label for="msgInput">الرسالة</label>
+      <textarea id="msgInput" rows="6"></textarea>
+      <label for="signInput">التوقيع</label>
+      <input id="signInput" type="text" />
+      <div class="dialog-actions">
+        <button class="btn" value="cancel">إلغاء</button>
+        <button class="btn primary" id="saveEditBtn" value="default">حفظ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const stages = ["stage-countdown", "stage-celebrate", "stage-envelope", "stage-card"];
+    let stageIndex = 0;
+
+    function showStage(index) {
+      stageIndex = ((index % stages.length) + stages.length) % stages.length;
+      stages.forEach((id, i) => {
+        document.getElementById(id).classList.toggle("active", i === stageIndex);
+      });
+      if (stages[stageIndex] === "stage-celebrate") burstConfetti(140);
+    }
+
+    const targetDate = new Date("2027-01-01T00:00:00").getTime();
+    function updateCountdown() {
+      const diff = Math.max(0, targetDate - Date.now());
+      const pad = (n) => String(n).padStart(2, "0");
+      document.getElementById("d").textContent = pad(Math.floor(diff / 86400000));
+      document.getElementById("h").textContent = pad(Math.floor((diff / 3600000) % 24));
+      document.getElementById("m").textContent = pad(Math.floor((diff / 60000) % 60));
+      document.getElementById("s").textContent = pad(Math.floor((diff / 1000) % 60));
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    document.getElementById("previewNextBtn").addEventListener("click", () => showStage(stageIndex + 1));
+    document.getElementById("enterCelebrateBtn").addEventListener("click", () => showStage(1));
+    document.getElementById("goEnvelopeBtn").addEventListener("click", () => showStage(2));
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      document.getElementById("envelopeWrap").classList.remove("open");
+      showStage(0);
+    });
+
+    const envelopeWrap = document.getElementById("envelopeWrap");
+    function openEnvelope() {
+      if (envelopeWrap.classList.contains("open")) return;
+      envelopeWrap.classList.add("open");
+      burstConfetti(70);
+      setTimeout(() => showStage(3), 750);
+    }
+    envelopeWrap.addEventListener("click", openEnvelope);
+    envelopeWrap.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") openEnvelope();
+    });
+
+    const dirBtn = document.getElementById("dirBtn");
+    dirBtn.addEventListener("click", () => {
+      const isRtl = document.documentElement.dir === "rtl";
+      document.documentElement.dir = isRtl ? "ltr" : "rtl";
+      document.documentElement.lang = isRtl ? "en" : "ar";
+    });
+
+    const dialog = document.getElementById("editDialog");
+    const msgEl = document.getElementById("cardMessage");
+    const signEl = document.getElementById("cardSign");
+    const msgInput = document.getElementById("msgInput");
+    const signInput = document.getElementById("signInput");
+
+    document.getElementById("customizeBtn").addEventListener("click", () => {
+      msgInput.value = msgEl.textContent;
+      signInput.value = signEl.textContent;
+      dialog.showModal();
+    });
+
+    document.getElementById("saveEditBtn").addEventListener("click", () => {
+      if (msgInput.value.trim()) msgEl.textContent = msgInput.value.trim();
+      if (signInput.value.trim()) signEl.textContent = signInput.value.trim();
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(`${msgEl.textContent}\n\n${signEl.textContent}`);
+        document.getElementById("copyBtn").textContent = "تم النسخ";
+        setTimeout(() => (document.getElementById("copyBtn").textContent = "نسخ الرسالة"), 1600);
+      } catch {
+        alert("تعذر النسخ تلقائيًا في هذا المتصفح.");
+      }
+    });
+
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    function burstConfetti(count) {
+      const palette = ["#e6c68a", "#f6efe9", "#c8324b", "#ffd98e"];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: -10 - Math.random() * 80,
+          w: 5 + Math.random() * 6,
+          h: 3 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 3,
+          vy: 1.8 + Math.random() * 3.5,
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.14,
+          color: palette[i % palette.length],
+          alpha: 1
+        });
+      }
+    }
+
+    (function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter((p) => p.alpha > 0.02);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        if (p.y > canvas.height * 0.85) p.alpha -= 0.025;
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
